@@ -70,7 +70,15 @@ import json, os, sys
 config = json.load(open(sys.argv[1]))[0]['configuration']
 mounts = {m['destination']: m for m in config['mounts']}
 assert config.get('labels', {}).get('xrgame.dev') == '1', 'Container is not managed by this helper'
-assert config['image']['reference'] == sys.argv[5], 'Container image differs; recreate it using the documented steps'
+def canonical_image(reference):
+    # Container 1.6 expands Docker Hub shorthand in inspect output.
+    first = reference.split('/', 1)[0]
+    if '/' not in reference or not ('.' in first or ':' in first or first == 'localhost'):
+        reference = 'docker.io/' + reference
+    if reference.startswith('docker.io/') and reference.count('/') == 1:
+        reference = 'docker.io/library/' + reference.split('/', 1)[1]
+    return reference
+assert canonical_image(config['image']['reference']) == canonical_image(sys.argv[5]), 'Container image differs; recreate it using the documented steps'
 for destination, source in [('/project', sys.argv[2]), ('/work', sys.argv[3])]:
     assert os.path.realpath(mounts[destination]['source']) == os.path.realpath(source), f'Wrong {destination} source'
 assert 'ro' in mounts['/project']['options'], 'Source mount must be read-only'
