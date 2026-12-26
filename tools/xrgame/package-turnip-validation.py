@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Package Turnip xrg17: the validated xrg16 archive with both drivers rebuilt at mesa 55186f1f.
+"""Package Turnip xrg18: the xrg17 archive with both drivers rebuilt from the shared Turnip line.
 
-build-turnip.sh now pins mesa-mirror malos/main 55186f1f (KGSL device timestamps from
-IOCTL_KGSL_READ_CALIBRATED_TIMESTAMPS; calibrated timestamps and present timing advertised only
-when the probe succeeds) with the same patches as xrg16, so the X11/AHB driver and the app-process
-Android driver are the changed files; the XCB libraries, ICD JSON and licences are copied from
-xrg16 unchanged. The result is a private validation component.
+build-turnip.sh builds mesa-mirror malos/main without patches, so the X11/AHB driver and the
+app-process Android driver are the changed files; the XCB libraries, ICD JSON and licences are
+copied from xrg17 unchanged. The result is a private validation component. After packaging, stage a
+runtime bundle that contains it and set XrGameRuntimeVersions.TURNIP to the new version together.
 
-  package-turnip-validation.py --base turnip-adb7e30-xrg16.zip --native libvulkan_freedreno.so \
+  package-turnip-validation.py --base turnip-55186f1-xrg17.zip --native libvulkan_freedreno.so \
       --android libvulkan_freedreno_android.so --strip <ndk>/llvm-strip \
       --readobj <ndk>/llvm-readobj --output DIR
 """
@@ -21,17 +20,14 @@ import subprocess
 import tempfile
 import zipfile
 
-BASE = 'turnip-adb7e30-xrg16.zip'
-# xrg16 as packaged on 2026-10-15 from the build host's drivers (runtime-20261015-private).
-BASE_SHA256 = '20b24d3071ece86cce7c759e1038c74b97358b6853a6440966bd91e7b1fea52f'
-# xrg16 as bundled in the v14 APK (runtime-20261017-wsl-private, from the Apple Container xrg13
-# baseline); same XCB libraries and licences, different ICD JSON. Internal, never a public release.
-LOCAL_BASE_SHA256 = 'be6fbc76a4b7522ae891424d7135befaed807f4d469420a254129ade67385340'
-VERSION = 'turnip-55186f1-xrg17'
-PIN = '55186f1f0e739a507876bb3733cf00e1734c78f1'
-PATCHES = ('turnip-fdm-visualize.patch', 'turnip-max-samples.patch')
-MARKERS = (b'fdmviz\0', b'TU_MAX_SAMPLES\0')
-VALIDATION = 'Private validation build; see docs/validation/turnip-kgsl-calibrated-timestamps-20261019.md.'
+BASE = 'turnip-55186f1-xrg17.zip'
+# xrg17 as packaged on 2026-10-19 for the v14 runtime bundle. Internal, never a public release.
+BASE_SHA256 = '8d121b4668de07b638f91fcc8f5931e3a8cf9934ba6bf2d79162b19132dd9a4f'
+VERSION = 'turnip-be97103-xrg18'
+PIN = 'be97103c0216cad01a5053e17ccf804ab6bb4a3a'
+# The last flag exists only in the shared line, so an older build cannot be packaged as xrg18.
+MARKERS = (b'fdmviz\0', b'TU_MAX_SAMPLES\0', b'pilnativecounters\0')
+VALIDATION = 'Private validation build; see docs/validation/turnip-shared-line-20261226.md.'
 
 
 def sha(data):
@@ -53,8 +49,8 @@ def main():
     args = parser.parse_args()
     here = Path(__file__).resolve().parent
     base_sha = sha(args.base.read_bytes())
-    if base_sha not in (BASE_SHA256, LOCAL_BASE_SHA256):
-        raise SystemExit('Expected the validated Turnip xrg16 archive')
+    if base_sha != BASE_SHA256:
+        raise SystemExit('Expected the Turnip xrg17 archive')
     with zipfile.ZipFile(args.base) as source:
         files = {info.filename: source.read(info) for info in source.infolist()}
     inventory = json.loads(files.pop('xrgame-build.json'))
@@ -66,7 +62,7 @@ def main():
             subprocess.run([str(args.strip), '--strip-debug', str(library)], check=True)
             data = library.read_bytes()
             if not all(marker in data for marker in MARKERS):
-                raise SystemExit(f'{name} was not built with {PATCHES}')
+                raise SystemExit(f'{name} was not built from the shared Turnip line {PIN[:8]}')
             headers = subprocess.check_output([str(args.readobj), '--file-headers', '--notes', str(library)],
                                               text=True).replace(temporary, '.')
             rebuilt[name] = (data, headers)
@@ -80,7 +76,10 @@ def main():
     meta.update(name=VERSION, driverVersion=VERSION)
     files['meta.json'] = (json.dumps(meta, indent=2, sort_keys=True) + '\n').encode()
     inventory['files']['meta.json'] = {'sha256': sha(files['meta.json']), 'size': len(files['meta.json'])}
-    for name in tuple('patches/' + patch for patch in PATCHES) + ('build-turnip.sh', Path(__file__).name):
+    # The driver changes are commits now, so the inherited patch records no longer apply.
+    for name in [n for n in inventory['recipes'] if '/patches/turnip-' in n]:
+        del inventory['recipes'][name]
+    for name in ('build-turnip.sh', Path(__file__).name):
         inventory['recipes']['tools/xrgame/' + name] = sha(text_bytes(here / name))
     inventory['component'] = VERSION
     inventory['sourcePins'] = dict(inventory['sourcePins'], **{'mesa-turnip': PIN})

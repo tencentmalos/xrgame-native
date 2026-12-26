@@ -15,7 +15,7 @@
     - Swan 验证：确定性测试 9 个尺寸全过，GPU 模式连续导航 25.7 分钟无失败。
     - Turnip KGSL 后端的 `get_gpu_timestamp` 原来是 `UNREACHABLE`，却仍声明 `calibrated_timestamps`。2026-10-19 经用户同意修复，提交为 mesa `malos/main` `55186f1f`：
       - DEVICE 域改用 `IOCTL_KGSL_READ_CALIBRATED_TIMESTAMPS` 读取，并在初始化时探测，探测失败就不声明这几个扩展；
-      - 两个配方都 pin 到这个提交，游戏随 Turnip xrg17（`turnip-55186f1-xrg17`）更新；
+      - 游戏随 Turnip xrg17（`turnip-55186f1-xrg17`）更新；2026-12-26 起两个配方改 pin 公共 Turnip 分支，不再打补丁，见[记录](docs/validation/turnip-shared-line-20261226.md)；
       - Swan 上 Zink 报错降为 0，Vulkan 和 GL 时间戳都正确；
       - 见[记录](docs/validation/turnip-kgsl-calibrated-timestamps-20261019.md)。
   - 2026-10-20 Alyx 官方启动提示「需要网络」（已修，未提交）：
