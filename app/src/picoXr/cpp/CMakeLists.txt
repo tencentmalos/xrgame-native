@@ -156,6 +156,11 @@ if(DEFINED OpenXR_DIR)
             "${FOUNDATION}/modules/fsr1/third_party/fsr1/include")
     # openxr_pico only; <openxr/openxr.h> stays the loader package's.
     target_compile_options(xrgame_foundation_xr PRIVATE "SHELL:-idirafter ${FOUNDATION}/third_party/openxr/openxr_header")
+    # Keep the FDM scopes on the host profiler, as in the HUD target.
+    target_include_directories(xrgame_foundation_xr PRIVATE
+        "${FOUNDATION}/basic/modules/implements/profiler/public" "${GN}")
+    target_compile_options(xrgame_foundation_xr PRIVATE
+        "SHELL:-include ${CMAKE_CURRENT_LIST_DIR}/foundation_profiler_scope.h")
     target_link_libraries(xrgame_foundation_xr PUBLIC xrgame_vulkan_headers spatial::foundation_log PRIVATE OpenXR::openxr_loader)
     target_compile_features(xrgame_foundation_xr PUBLIC cxx_std_20)
 
