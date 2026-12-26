@@ -7,34 +7,21 @@
 # libglvnd -dev) and aarch64-linux-gnu-gcc.
 # The web helper's compositor draws with Zink through the glvnd vendor "steampsp" (Ubuntu's Mesa
 # stays the default vendor); Zink presents through the Android X server
-# (XRGAME_X11_HOST_DISPLAY, turnip-x11-host-ahb.patch) and reads Xephyr's pixmaps back
-# (mesa-kopper-pixmap-readback.patch). A swapchain Zink killed no longer crashes
-# glXSwapIntervalEXT or buffer-age queries (mesa-zink-killed-swapchain.patch).
+# (XRGAME_X11_HOST_DISPLAY) and reads Xephyr's pixmaps back
+# through GetImage. A swapchain Zink killed no longer crashes
+# glXSwapIntervalEXT or buffer-age queries. All of it is in the shared Mesa line.
 set -euo pipefail
 base=${XRGAME_BUILD_ROOT:-/work}
 reference="$base/src/mesa-turnip"
 # Same source as the Android Turnip recipe.
-pin=55186f1f0e739a507876bb3733cf00e1734c78f1
+pin=be97103c0216cad01a5053e17ccf804ab6bb4a3a
 git -C "$reference" cat-file -e "$pin^{commit}"
-project=${XRGAME_PROJECT_ROOT:-"$base/project"}
-# The Android recipe's patches, in its order (their Android-only parts compile out here), then
-# host presentation.
-patches=("$project/tools/xrgame/patches/turnip-x11-ahb.patch"
-         "$project/tools/xrgame/patches/turnip-ahb-entrypoints.patch"
-         "$project/tools/xrgame/patches/turnip-lrz-rmw-no-cb.patch"
-         "$project/tools/xrgame/patches/turnip-fdm-visualize.patch"
-         "$project/tools/xrgame/patches/turnip-max-samples.patch"
-         "$project/tools/xrgame/patches/turnip-x11-host-ahb.patch"
-         "$project/tools/xrgame/patches/mesa-kopper-pixmap-readback.patch"
-         "$project/tools/xrgame/patches/mesa-zink-killed-swapchain.patch")
 vendor=steampsp
-patch_sha=$( (echo "$pin"; cat "${patches[@]}") | sha256sum | cut -d ' ' -f1)
-work="$base/build/linux-steam-gpu/${patch_sha:0:16}"
+work="$base/build/linux-steam-gpu/${pin:0:16}"
 src="$work/source"
 mkdir -p "$src"
 if [[ ! -f "$work/source-ready" ]]; then
     git -C "$reference" archive "$pin" | tar -xf - -C "$src"
-    for patch in "${patches[@]}"; do git -C "$src" apply "$patch"; done
     touch "$work/source-ready"
 fi
 meson=${MESON:-meson}
@@ -105,9 +92,9 @@ for package in "${runtime_packages[@]}"; do
     mkdir -p "$out/share/doc/$package"
     cp "$debs/root-$package/usr/share/doc/$package/copyright" "$out/share/doc/$package/copyright"
 done
-python3 - "$(ls "$work"/native/src/freedreno/vulkan/freedreno_devenv_icd.*.json)" "$out" "$pin" "$debs" "$library" "$vendor" "${patches[@]}" <<'PY'
+python3 - "$(ls "$work"/native/src/freedreno/vulkan/freedreno_devenv_icd.*.json)" "$out" "$pin" "$debs" "$library" "$vendor" <<'PY'
 import hashlib, json, pathlib, subprocess, sys
-generated, out, pin, debs, library, vendor, *patches = sys.argv[1:]
+generated, out, pin, debs, library, vendor = sys.argv[1:]
 out = pathlib.Path(out)
 def sha(path):
     return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
@@ -127,7 +114,6 @@ for deb in sorted(pathlib.Path(debs).glob('*.deb')):
 record = {
     'scope': 'official Steam client userspace only; games use the Android Turnip',
     'mesa': {'repository': 'https://github.com/tencentmalos/mesa-mirror', 'pin': pin,
-             'patches': {pathlib.Path(p).name: sha(p) for p in patches},
              'buildId': build_id(library), 'glvndVendor': vendor,
              'buildIds': {p.name: build_id(p) for p in sorted((out / 'lib').iterdir())
                           if p.name.startswith(('libvulkan_freedreno', 'libGLX_', 'libgallium'))}},

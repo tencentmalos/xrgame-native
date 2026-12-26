@@ -55,7 +55,7 @@ PINS = {
     'FEX': '3f1f30a060b633980ed8e7674eb8d8997457edad',
     'dxvk': 'a6764047e587178283fcde4073ae6e1410af594f',
     'vkd3d-proton': '212991fc2c266bc0d59f4c4ce8f80f7126508d71',
-    'mesa-turnip': '55186f1f0e739a507876bb3733cf00e1734c78f1',
+    'mesa-turnip': 'be97103c0216cad01a5053e17ccf804ab6bb4a3a',
 }
 
 

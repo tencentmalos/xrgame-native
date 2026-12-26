@@ -28,7 +28,7 @@
 [submodule "references/mesa-turnip"]
 	path = references/mesa-turnip
 	url = https://github.com/tencentmalos/mesa-mirror.git
-	branch = feature/malos/xrgame-wine-icd
+	branch = malos/main
 	shallow = true
 [submodule "references/JavaSteam"]
 	path = references/JavaSteam

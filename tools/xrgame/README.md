@@ -82,11 +82,13 @@ collection remain open. The source indexes and build record retain
 
 ## Android X11 presentation
 
-`build-turnip.sh` applies `patches/turnip-x11-ahb.patch` and
-`patches/turnip-ahb-entrypoints.patch` to the pinned `malos/main` of
-`tencentmalos/mesa-mirror` (the shadPS4 and Azahar Swan XR lines merged onto the
-earlier FDM2 baseline), in a build directory keyed by the pin and patch hashes.
-The second patch lets `TU_EXPOSE_AHB_ENTRYPOINTS=1` return the AHB commands on a
+`build-turnip.sh` and `linux-steam/build-gpu.sh` build the pinned `malos/main` of
+`tencentmalos/mesa-mirror`, the Turnip line shared with shadPS4, shadPS5 and Azahar,
+without patches. The AHB presentation, the Wine entry points, the client's host
+presentation and the two Zink fixes are commits there; make driver changes in that
+repository (see its `AGENTS.md`), then move the pin. The Turnip and Mesa files left in
+`patches/` record what xrg17 and earlier were built from.
+`TU_EXPOSE_AHB_ENTRYPOINTS=1` returns the AHB commands on a
 device Wine created, so the OpenXR bridge can render into AHardwareBuffers. The
 private packages include source-built XCB DRI3/Present dependencies as well as the ICD.
 The app verifies these files before deploying them into imagefs. Do not test a
